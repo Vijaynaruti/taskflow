@@ -1,0 +1,13 @@
+{
+  "name": "taskflow",
+  "private": true,
+  "version": "1.0.0",
+  "description": "TaskFlow – Full-stack Kanban Task Management System",
+  "scripts": {
+    "dev": "node scripts/start-dev.js",
+    "start": "node scripts/start-dev.js",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build"
+  }
+}

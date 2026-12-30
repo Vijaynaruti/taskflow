@@ -18,8 +18,8 @@ TaskFlow is a full-stack Kanban-style task management web application built with
 - **Live Search & Debouncing:** Search across task titles and descriptions with a 250 ms debounce before querying the backend API.
 - **Status Filtering:** Filter tasks by `All`, `Pending`, `In Progress`, or `Completed` from either the sidebar navigation or top filter tabs.
 - **Validation & Error Handling:** Client-side form validation (title minimum 3 chars, description minimum 5 chars, required due date), Mongoose schema validation (length limits, status enum, required fields), and centralized Express error-handling middleware (`notFound` and `errorHandler`).
-- **Dual Persistence Mode:** Stores tasks in **MongoDB** via Mongoose when `MONGO_URI` is connected, and automatically falls back to a local JSON store (`backend/data/tasks.json`) when MongoDB is not connected so the app can run immediately out of the box.
-- **Responsive Layout:** Adapts across desktop and tablet screen sizes with clean status badges, progress indicators, and confirmation prompts before deleting tasks.
+- **Dual Persistence Mode:** Stores tasks in **MongoDB** via Mongoose when `MONGO_URI` is connected (local or Atlas), and automatically logs a warning and falls back to `backend/data/tasks.json` when `MONGO_URI` is unset or unreachable.
+- **Responsive Layout & Typography:** Centralized CSS-variable typography system using **Inter** with fluid `clamp()` sizing, tabular numeric alignment, and responsive layouts across desktop, tablet, and mobile screens.
 
 ---
 
@@ -63,7 +63,7 @@ flowchart LR
 taskflow/
 ├── backend/
 │   ├── config/
-│   │   └── db.js                # MongoDB connection helper (warns if MONGO_URI is unset)
+│   │   └── db.js                # MongoDB connection helper (uses JSON storage when MONGO_URI is unset)
 │   ├── controllers/
 │   │   └── taskController.js    # CRUD logic, search/filter, stats, JSON fallback
 │   ├── data/
@@ -101,6 +101,9 @@ taskflow/
 │   └── screenshots/             # Application screenshots for README
 │       ├── dashboard.png
 │       └── dashboard-tablet.png
+├── scripts/
+│   └── start-dev.js             # Single-command launcher (reuses running ports)
+├── package.json                 # Root scripts (npm run dev, npm run build)
 ├── .gitignore
 └── README.md
 ```
@@ -162,7 +165,7 @@ Create your environment file from the example:
   cp .env.example .env
   ```
 
-Update `backend/.env`:
+To use MongoDB Atlas, create a cluster, add a database user, allow your development IP under **Network Access**, and copy the Node.js connection string. Put it in `backend/.env` (replace the placeholders; do not commit this file):
 
 ```env
 PORT=5000
@@ -170,7 +173,7 @@ MONGO_URI=mongodb+srv://<username>:<password>@<cluster-url>/taskflow?retryWrites
 CLIENT_URL=http://localhost:5173
 ```
 
-*(Leave `MONGO_URI` unset or commented out if you want to run using the local JSON fallback store.)*
+If your database password contains special characters, URL-encode them in the connection string. For a local MongoDB server, use `MONGO_URI=mongodb://127.0.0.1:27017/taskflow` instead. Leave `MONGO_URI` unset or commented out to use the local JSON fallback store. The backend loads `backend/.env` even when started from the project root.
 
 ### 3. Frontend Setup
 
@@ -202,7 +205,19 @@ VITE_API_URL=http://localhost:5000/api
 
 ## Instructions to Run the Application
 
-### 1. Start the Backend Server
+### Quick Start (Recommended — Single Terminal)
+
+From the project root (`taskflow/`):
+
+```bash
+npm run dev
+```
+
+This runs `scripts/start-dev.js`, which starts both the backend (`http://localhost:5000`) and frontend (`http://localhost:5173`), waits for `/api/health`, and safely reuses either server if it is already running (avoiding `EADDRINUSE` or extra ports like `5174`/`5175`).
+
+### Manual Start (Two Separate Terminals)
+
+#### 1. Start the Backend Server
 
 From `backend/`:
 
@@ -220,7 +235,7 @@ The API starts on `http://localhost:5000`. Verify it is running:
 curl http://localhost:5000/api/health
 ```
 
-### 2. Start the Frontend App
+#### 2. Start the Frontend App
 
 From `frontend/`:
 
